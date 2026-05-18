@@ -1,57 +1,32 @@
 require('dotenv').config();
-
-const express = require('express');
-const cors = require('cors');
-
+const app = require('./app');
 const sequelize = require('./config/database');
 
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.get('/api/test', (req, res) => {
-  res.json({
-    message: 'API funcionando correctamente'
-  });
-});
-
-app.get('/api/db-test', async (req, res) => {
-  try {
-    await sequelize.authenticate();
-
-    res.json({
-      database: 'Conectada correctamente'
-    });
-
-  } catch (error) {
-
-    console.error(error);
-
-    res.status(500).json({
-      database: 'Error de conexión',
-      error: error.message
-    });
-  }
-});
+// Import models to ensure they are registered with Sequelize before sync
+require('./models/Factura');
+require('./models/LogProceso');
+require('./models/FacturaError');
 
 const PORT = process.env.PORT || 3000;
 
 const startServer = async () => {
   try {
-
+    // Authenticate connection
     await sequelize.authenticate();
+    console.log('Database connection stable.');
 
-    console.log('Database connected');
+    // Sync models - "Migrations automáticas"
+    // Using alter: true to update schema if models change
+    await sequelize.sync({ alter: true }); 
+    console.log('Models synchronized with database.');
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
 
   } catch (error) {
-
-    console.error('Unable to connect to the database:', error);
-
+    console.error('Unable to start server:', error);
+    process.exit(1);
   }
 };
 
